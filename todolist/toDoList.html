@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ToDo Pro</title>
+    <style>
+        :root {
+            --bg0: #070A12;
+            --bg1: #0B1024;
+            --card: rgba(255, 255, 255, .06);
+            --stroke: rgba(255, 255, 255, .14);
+            --txt: #EAF0FF;
+            --muted: rgba(234, 240, 255, .65);
+            --accent: #7C5CFF;
+            --good: #00E7A8;
+            --bad: #FF3D6E;
+            --shadow: 0 20px 60px rgba(0, 0, 0, .55);
+            --radius: 24px;
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+            color: var(--txt);
+            background:
+                radial-gradient(900px 600px at 20% 20%, rgba(124, 92, 255, .32), transparent 55%),
+                radial-gradient(900px 600px at 80% 30%, rgba(0, 231, 168, .16), transparent 55%),
+                radial-gradient(900px 700px at 55% 90%, rgba(255, 61, 110, .14), transparent 55%),
+                linear-gradient(160deg, var(--bg0), var(--bg1));
+            overflow-x: hidden;
+        }
+
+        .app {
+            width: min(920px, 94vw);
+            display: grid;
+            grid-template-columns: 1.1fr .9fr;
+            gap: 14px;
+        }
+
+        @media (max-width: 900px) {
+            .app {
+                grid-template-columns: 1fr
+            }
+        }
+
+        .card {
+            border-radius: var(--radius);
+            background: var(--card);
+            border: 1px solid var(--stroke);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(12px);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .card::after {
+            content: "";
+            position: absolute;
+            inset: -40%;
+            background: radial-gradient(circle at 30% 20%, rgba(255, 255, 255, .16), transparent 45%);
+            opacity: .55;
+            transform: rotate(18deg);
+            pointer-events: none;
+        }
+
+        header {
+            padding: 18px 18px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, .08);
+            background: linear-gradient(135deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .02));
+            position: relative;
+            z-index: 1;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 18px;
+            letter-spacing: .2px;
+        }
+
+        .sub {
+            margin: 6px 0 0;
+            color: var(--muted);
+            font-size: 12.5px;
+            line-height: 1.6;
+        }
+
+        .pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, .12);
+            background: rgba(255, 255, 255, .06);
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 16px rgba(124, 92, 255, .45);
+        }
+
+        .content {
+            padding: 14px 18px 18px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .topControls {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        @media (max-width: 520px) {
+            .topControls {
+                grid-template-columns: 1fr
+            }
+        }
+
+        .inputWrap {
+            position: relative;
+            border-radius: 18px;
+            border: 1px solid rgba(255, 255, 255, .12);
+            background: rgba(0, 0, 0, .18);
+            transition: .18s ease;
+            overflow: hidden;
+        }
+
+        .inputWrap:focus-within {
+            border-color: rgba(124, 92, 255, .55);
+            box-shadow: 0 0 0 3px rgba(124, 92, 255, .18);
+            transform: translateY(-1px);
+        }
+
+        input[type="text"] {
+            width: 100%;
+            border: none;
+            outline: none;
+            background: transparent;
+            color: var(--txt);
+            padding: 14px 48px 14px 14px;
+            font-size: 14px;
+        }
+
+        .addBtn {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 34px;
+            height: 34px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, .12);
+            background: rgba(255, 255, 255, .06);
+            user-select: none;
+            transition: .18s ease;
+        }
+
+        .addBtn:hover {
+            box-shadow: 0 0 18px rgba(124, 92, 255, .22);
+            transform: translateY(-50%) scale(1.05);
+        }
+
+        .filters {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .chip {
+            border: 1px solid rgba(255, 255, 255, .12);
+            background: rgba(255, 255, 255, .06);
+            color: var(--txt);
+            border-radius: 999px;
+            padding: 9px 12px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: .18s ease;
+            user-select: none;
+        }
+
+        .chip.active {
+            border-color: rgba(124, 92, 255, .55);
+            box-shadow: 0 0 0 3px rgba(124, 92, 255, .16);
+        }
+
+        .chip:hover {
+            transform: translateY(-1px);
+        }
+
+        .list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 2px;
+            max-height: 520px;
+            overflow: auto;
+        }
+
+        .item {
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            gap: 10px;
+            align-items: center;
+            padding: 12px 12px;
+            border-radius: 18px;
+            border: 1px solid rgba(255, 255, 255, .10);
+            background: rgba(255, 255, 255, .04);
+            transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease, opacity .18s ease;
+            user-select: none;
+        }
+
+        .item:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, .25);
+        }
+
+        .item.dragging {
+            opacity: .55;
+            transform: scale(.99);
+        }
+
+        .item.done {
+            border-color: rgba(0, 231, 168, .35);
+            background: rgba(0, 231, 168, .08);
+        }
+
+        .check {
+            width: 22px;
+            height: 22px;
+            border-radius: 7px;
+            border: 1px solid rgba(255, 255, 255, .16);
+            background: rgba(0, 0, 0, .20);
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            transition: .18s ease;
+        }
+
+        .item.done .check {
+            border-color: rgba(0, 231, 168, .55);
+            background: rgba(0, 231, 168, .22);
+            box-shadow: 0 0 18px rgba(0, 231, 168, .22);
+        }
+
+        .text {
+            font-size: 14px;
+            line-height: 1.5;
+            word-break: break-word;
+        }
+
+        .item.done .text {
+            color: rgba(234, 240, 255, .55);
+            text-decoration: line-through;
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .iconBtn {
+            width: 34px;
+            height: 34px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, .12);
+            background: rgba(255, 255, 255, .06);
+            transition: .18s ease;
+        }
+
+        .iconBtn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 0 18px rgba(124, 92, 255, .20);
+        }
+
+        .danger:hover {
+            box-shadow: 0 0 18px rgba(255, 61, 110, .20);
+        }
+
+        .side {
+            padding: 14px 18px 18px;
+            display: grid;
+            gap: 12px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .statRow {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 10px;
+            align-items: center;
+            padding: 12px;
+            border-radius: 18px;
+            border: 1px solid rgba(255, 255, 255, .10);
+            background: rgba(255, 255, 255, .04);
+        }
+
+        .statRow b {
+            font-size: 13px
+        }
+
+        .statRow span {
+            color: var(--muted);
+            font-size: 12px
+        }
+
+        .big {
+            font-size: 26px;
+            font-weight: 900;
+            letter-spacing: .2px;
+        }
+
+        .row2 {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            flex: 1;
+            border: none;
+            cursor: pointer;
+            border-radius: 18px;
+            padding: 12px 12px;
+            font-weight: 800;
+            color: var(--txt);
+            background: linear-gradient(135deg, rgba(124, 92, 255, .92), rgba(124, 92, 255, .35));
+            border: 1px solid rgba(124, 92, 255, .55);
+            transition: .18s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 20px 45px rgba(124, 92, 255, .18);
+        }
+
+        .btn.secondary {
+            background: rgba(255, 255, 255, .06);
+            border-color: rgba(255, 255, 255, .12);
+            font-weight: 700;
+        }
+
+        .btn.secondary:hover {
+            box-shadow: 0 10px 26px rgba(0, 0, 0, .25);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 18px;
+            left: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 14px;
+            border-radius: 18px;
+            background: rgba(10, 12, 22, .72);
+            border: 1px solid rgba(255, 255, 255, .12);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(10px);
+            transform: translateY(18px);
+            opacity: 0;
+            pointer-events: none;
+            transition: .22s ease;
+            max-width: min(420px, calc(100vw - 36px));
+            z-index: 9999;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .ticon {
+            width: 34px;
+            height: 34px;
+            border-radius: 14px;
+            display: grid;
+            place-items: center;
+            background: rgba(255, 255, 255, .06);
+            border: 1px solid rgba(255, 255, 255, .12);
+        }
+
+        .ttext {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .ttext b {
+            font-size: 13px
+        }
+
+        .ttext span {
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.4
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="app">
+        <section class="card">
+            <header>
+                <div>
+                    <h1>✅ To-Do لیست خفن</h1>
+                    <p class="sub">Enter بزن برای اضافه کردن. Drag کن برای جابجایی.</p>
+                </div>
+                <div class="pill"><span class="dot"></span> LocalStorage</div>
+            </header>
+
+            <div class="content">
+                <div class="topControls">
+                    <div class="inputWrap">
+                        <input id="taskInput" type="text" placeholder="یه کار جدید بنویس... (Enter)" />
+                        <div class="addBtn" id="addBtn" title="افزودن">＋</div>
+                    </div>
+
+                    <div class="filters">
+                        <div class="chip active" data-filter="all">همه</div>
+                        <div class="chip" data-filter="active">انجام‌نشده</div>
+                        <div class="chip" data-filter="done">انجام‌شده</div>
+                    </div>
+                </div>
+
+                <div class="inputWrap" style="margin-bottom:12px;">
+                    <input id="searchInput" type="text" placeholder="جستجو داخل تسک‌ها..." />
+                </div>
+
+                <div class="list" id="list"></div>
+            </div>
+        </section>
+
+        <section class="card">
+            <header>
+                <div>
+                    <h1>📊 داشبورد</h1>
+                    <p class="sub">آمار و کنترل‌ها</p>
+                </div>
+                <div class="pill"><span class="dot" style="background:var(--good)"></span> Pro</div>
+            </header>
+
+            <div class="side">
+                <div class="statRow">
+                    <div>
+                        <b>تعداد کل</b><br>
+                        <span>همه آیتم‌ها</span>
+                    </div>
+                    <div class="big" id="statAll">0</div>
+                </div>
+
+                <div class="statRow">
+                    <div>
+                        <b>انجام‌شده</b><br>
+                        <span>تیک خورده‌ها</span>
+                    </div>
+                    <div class="big" id="statDone">0</div>
+                </div>
+
+                <div class="statRow">
+                    <div>
+                        <b>انجام‌نشده</b><br>
+                        <span>باقی‌مانده‌ها</span>
+                    </div>
+                    <div class="big" id="statActive">0</div>
+                </div>
+
+                <div class="row2">
+                    <button class="btn secondary" id="btnClearDone">حذف انجام‌شده‌ها</button>
+                    <button class="btn" id="btnDemo">افزودن دمو</button>
+                </div>
+
+                <button class="btn secondary" id="btnNuke">پاک کردن همه</button>
+            </div>
+        </section>
+    </main>
+
+    <div class="toast" id="toast">
+        <div class="ticon" id="toastIcon">✨</div>
+        <div class="ttext">
+            <b id="toastTitle">پیام</b>
+            <span id="toastMsg">...</span>
+        </div>
+    </div>
+
+    <script>
+        const $ = (q) => document.querySelector(q);
+        const $$ = (q) => [...document.querySelectorAll(q)];
+
+        const taskInput = $("#taskInput");
+        const searchInput = $("#searchInput");
+        const addBtn = $("#addBtn");
+        const listEl = $("#list");
+
+        const statAll = $("#statAll");
+        const statDone = $("#statDone");
+        const statActive = $("#statActive");
+
+        const btnClearDone = $("#btnClearDone");
+        const btnDemo = $("#btnDemo");
+        const btnNuke = $("#btnNuke");
+
+        let filter = "all";
+        let search = "";
+
+        let tasks = load();
+
+        function save() {
+            localStorage.setItem("todo_pro_tasks", JSON.stringify(tasks));
+            render();
+        }
+
+        function load() {
+            try {
+                return JSON.parse(localStorage.getItem("todo_pro_tasks") || "[]");
+            } catch {
+                return [];
+            }
+        }
+
+        function uid() {
+            return Math.random().toString(16).slice(2) + Date.now().toString(16);
+        }
+
+        function toast(icon, title, msg) {
+            $("#toastIcon").textContent = icon;
+            $("#toastTitle").textContent = title;
+            $("#toastMsg").textContent = msg;
+            const t = $("#toast");
+            t.classList.add("show");
+            clearTimeout(toast._t);
+            toast._t = setTimeout(() => t.classList.remove("show"), 1400);
+        }
+
+        function addTask(text) {
+            const t = text.trim();
+            if (!t) return toast("⚠️", "خالیه", "یه چیزی بنویس!");
+            tasks.unshift({ id: uid(), text: t, done: false });
+            taskInput.value = "";
+            save();
+            toast("✅", "اضافه شد", t);
+        }
+
+        function toggleDone(id) {
+            const x = tasks.find(t => t.id === id);
+            if (!x) return;
+            x.done = !x.done;
+            save();
+        }
+
+        function removeTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            save();
+            toast("🗑️", "حذف شد", "آیتم حذف شد");
+        }
+
+        function clearDone() {
+            const before = tasks.length;
+            tasks = tasks.filter(t => !t.done);
+            save();
+            toast("🧹", "پاک شد", `${before - tasks.length} مورد انجام‌شده حذف شد`);
+        }
+
+        function nuke() {
+            tasks = [];
+            save();
+            toast("💥", "پاک شد", "همه آیتم‌ها پاک شد");
+        }
+
+        function demo() {
+            const sample = [
+                "تمرین CSS animation",
+                "ساخت کارت flip با 3D",
+                "نوشتن to-do با localStorage",
+                "مرتب‌سازی با Drag & Drop"
+            ];
+            sample.forEach(s => tasks.push({ id: uid(), text: s, done: false }));
+            save();
+            toast("🚀", "دمو", "چند آیتم اضافه شد");
+        }
+
+        function applyFilters(items) {
+            let out = items;
+
+            if (filter === "active") out = out.filter(t => !t.done);
+            if (filter === "done") out = out.filter(t => t.done);
+
+            if (search.trim()) {
+                const q = search.trim().toLowerCase();
+                out = out.filter(t => t.text.toLowerCase().includes(q));
+            }
+            return out;
+        }
+
+        function render() {
+            const items = applyFilters(tasks);
+
+            // stats
+            const all = tasks.length;
+            const done = tasks.filter(t => t.done).length;
+            const active = all - done;
+            statAll.textContent = all;
+            statDone.textContent = done;
+            statActive.textContent = active;
+
+            listEl.innerHTML = "";
+
+            if (items.length === 0) {
+                const empty = document.createElement("div");
+                empty.className = "statRow";
+                empty.innerHTML = `<div><b>هیچی نیست</b><br><span>یه تسک اضافه کن یا فیلتر/جستجو رو عوض کن.</span></div><div>🙂</div>`;
+                listEl.appendChild(empty);
+                return;
+            }
+
+            for (const t of items) {
+                const row = document.createElement("div");
+                row.className = "item" + (t.done ? " done" : "");
+                row.draggable = true;
+                row.dataset.id = t.id;
+
+                row.innerHTML = `
+        <div class="check" title="انجام شد؟">${t.done ? "✓" : ""}</div>
+        <div class="text">${escapeHTML(t.text)}</div>
+        <div class="actions">
+          <div class="iconBtn" title="Drag برای جابجایی">⠿</div>
+          <div class="iconBtn danger" title="حذف">🗑️</div>
+        </div>
+      `;
+
+                row.querySelector(".check").onclick = () => toggleDone(t.id);
+                row.querySelector(".danger").onclick = () => removeTask(t.id);
+
+                // drag events
+                row.addEventListener("dragstart", (e) => {
+                    row.classList.add("dragging");
+                    e.dataTransfer.setData("text/plain", t.id);
+                });
+                row.addEventListener("dragend", () => {
+                    row.classList.remove("dragging");
+                });
+
+                listEl.appendChild(row);
+            }
+        }
+
+        function escapeHTML(s) {
+            return s.replace(/[&<>"']/g, (c) => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+            }[c]));
+        }
+
+        // Drop logic
+        listEl.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            const dragging = document.querySelector(".item.dragging");
+            if (!dragging) return;
+
+            const after = getDragAfterElement(listEl, e.clientY);
+            if (after == null) listEl.appendChild(dragging);
+            else listEl.insertBefore(dragging, after);
+        });
+
+        listEl.addEventListener("drop", (e) => {
+            e.preventDefault();
+            const newOrder = [...listEl.querySelectorAll(".item")].map(x => x.dataset.id);
+
+            // reorder only within current filtered view safely:
+            // We rebuild tasks by putting ids in order for visible items, keeping hidden ones after.
+            const visibleSet = new Set(newOrder);
+            const visibleTasks = newOrder.map(id => tasks.find(t => t.id === id)).filter(Boolean);
+            const hiddenTasks = tasks.filter(t => !visibleSet.has(t.id));
+            tasks = [...visibleTasks, ...hiddenTasks];
+            save();
+            toast("↕️", "جابجا شد", "ترتیب ذخیره شد");
+        });
+
+        function getDragAfterElement(container, y) {
+            const els = [...container.querySelectorAll(".item:not(.dragging)")];
+            return els.reduce((closest, child) => {
+                const box = child.getBoundingClientRect();
+                const offset = y - box.top - box.height / 2;
+                if (offset < 0 && offset > closest.offset) {
+                    return { offset, element: child };
+                }
+                return closest;
+            }, { offset: Number.NEGATIVE_INFINITY, element: null }).element;
+        }
+
+        // UI events
+        addBtn.onclick = () => addTask(taskInput.value);
+        taskInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") addTask(taskInput.value);
+        });
+
+        $$(".chip").forEach(ch => {
+            ch.onclick = () => {
+                $$(".chip").forEach(x => x.classList.remove("active"));
+                ch.classList.add("active");
+                filter = ch.dataset.filter;
+                render();
+            };
+        });
+
+        searchInput.addEventListener("input", () => {
+            search = searchInput.value;
+            render();
+        });
+
+        btnClearDone.onclick = clearDone;
+        btnDemo.onclick = demo;
+        btnNuke.onclick = nuke;
+
+        render();
+    </script>
+</body>
+
+</html>

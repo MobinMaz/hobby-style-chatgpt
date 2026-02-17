@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Atomic Pick — Mini Game Pro</title>
+<style>
+  :root{
+    --bg0:#070A12;
+    --bg1:#0B1024;
+    --card:#0f1836;
+    --stroke:rgba(255,255,255,.10);
+    --txt:#EAF0FF;
+    --muted:rgba(234,240,255,.65);
+    --accent:#7C5CFF;
+    --good:#00E7A8;
+    --bad:#FF3D6E;
+    --warn:#FFB020;
+    --glow: 0 0 18px rgba(124,92,255,.45), 0 0 40px rgba(124,92,255,.25);
+    --radius:22px;
+    --shadow: 0 14px 40px rgba(0,0,0,.55);
+  }
+
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    min-height:100vh;
+    color:var(--txt);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background:
+      radial-gradient(1200px 800px at 15% 20%, rgba(124,92,255,.28), transparent 55%),
+      radial-gradient(1000px 700px at 85% 25%, rgba(0,231,168,.18), transparent 55%),
+      radial-gradient(900px 700px at 65% 90%, rgba(255,61,110,.14), transparent 55%),
+      linear-gradient(160deg, var(--bg0), var(--bg1));
+    overflow-x:hidden;
+  }
+
+  /* ambient grid */
+  body:before{
+    content:"";
+    position:fixed; inset:0;
+    background:
+      linear-gradient(to right, rgba(255,255,255,.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,.05) 1px, transparent 1px);
+    background-size: 44px 44px;
+    opacity:.08;
+    pointer-events:none;
+    mask-image: radial-gradient(circle at 40% 40%, black 10%, transparent 60%);
+  }
+
+  .wrap{
+    max-width:1100px;
+    margin:0 auto;
+    padding:22px 18px 36px;
+    display:grid;
+    gap:18px;
+    grid-template-columns: 1.3fr .7fr;
+  }
+
+  @media (max-width: 980px){
+    .wrap{grid-template-columns: 1fr; padding-bottom:24px;}
+  }
+
+  .topbar{
+    grid-column:1/-1;
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:14px;
+  }
+
+  .brand{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+  .brand h1{
+    margin:0;
+    font-size:22px;
+    letter-spacing:.2px;
+  }
+  .brand p{
+    margin:0;
+    color:var(--muted);
+    font-size:13px;
+    line-height:1.6;
+  }
+
+  .hud{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    justify-content:flex-end;
+  }
+  .pill{
+    padding:10px 12px;
+    border-radius:999px;
+    background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.10);
+    box-shadow: 0 10px 22px rgba(0,0,0,.30);
+    backdrop-filter: blur(8px);
+    display:flex;
+    gap:8px;
+    align-items:center;
+    font-size:13px;
+  }
+  .pill b{font-weight:700}
+  .dot{
+    width:9px;height:9px;border-radius:50%;
+    background:var(--accent);
+    box-shadow: var(--glow);
+  }
+
+  .board{
+    position:relative;
+    background:rgba(255,255,255,.04);
+    border:1px solid rgba(255,255,255,.10);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow:hidden;
+    min-height:520px;
+  }
+
+  .boardHeader{
+    padding:16px 16px 0;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+
+  .status{
+    display:flex; flex-direction:column; gap:4px;
+  }
+  .status .title{
+    display:flex; align-items:center; gap:10px;
+    font-weight:800;
+    letter-spacing:.2px;
+  }
+  .status small{
+    color:var(--muted);
+    line-height:1.5;
+  }
+
+  .actions{
+    display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;
+  }
+  .btn{
+    border:1px solid rgba(255,255,255,.12);
+    background:rgba(255,255,255,.06);
+    color:var(--txt);
+    padding:10px 12px;
+    border-radius:14px;
+    cursor:pointer;
+    transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+    user-select:none;
+  }
+  .btn:hover{transform: translateY(-1px); box-shadow: var(--glow);}
+  .btn:active{transform: translateY(1px) scale(.98); box-shadow:none;}
+  .btn.primary{
+    background: linear-gradient(135deg, rgba(124,92,255,.85), rgba(124,92,255,.35));
+    border-color: rgba(124,92,255,.55);
+  }
+  .btn.danger{
+    background: linear-gradient(135deg, rgba(255,61,110,.78), rgba(255,61,110,.25));
+    border-color: rgba(255,61,110,.55);
+  }
+
+  .grid{
+    padding:16px;
+    display:grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    gap:14px;
+    perspective: 1200px;
+  }
+  @media (max-width: 520px){
+    .grid{grid-template-columns: repeat(2, minmax(0,1fr));}
+  }
+
+  .card{
+    position:relative;
+    height:150px;
+    border-radius:18px;
+    transform-style: preserve-3d;
+    transition: transform .55s cubic-bezier(.2,.85,.2,1), filter .3s ease;
+    cursor:pointer;
+    outline:none;
+  }
+
+  .cardInner{
+    position:absolute; inset:0;
+    border-radius:18px;
+    background: linear-gradient(135deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
+    border:1px solid rgba(255,255,255,.12);
+    box-shadow: 0 14px 40px rgba(0,0,0,.42);
+    overflow:hidden;
+    backface-visibility:hidden;
+  }
+
+  .cardInner:before{
+    content:"";
+    position:absolute; inset:-40%;
+    background: radial-gradient(circle, rgba(124,92,255,.55), transparent 55%);
+    opacity:.22;
+    transform: rotate(18deg);
+  }
+
+  .face{
+    position:absolute; inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    flex-direction:column;
+    padding:12px;
+    text-align:center;
+  }
+
+  .face .icon{
+    width:46px; height:46px; border-radius:14px;
+    display:grid; place-items:center;
+    background: rgba(124,92,255,.14);
+    border:1px solid rgba(124,92,255,.35);
+    box-shadow: 0 0 18px rgba(124,92,255,.25);
+    font-size:22px;
+  }
+
+  .face .label{
+    font-weight:800;
+    letter-spacing:.2px;
+    font-size:14px;
+  }
+  .face .hint{
+    color:var(--muted);
+    font-size:12px;
+    line-height:1.5;
+  }
+
+  /* back side */
+  .cardBack{
+    transform: rotateY(180deg);
+    background: linear-gradient(135deg, rgba(12,20,46,.95), rgba(10,14,28,.92));
+  }
+  .cardBack:before{
+    content:"";
+    position:absolute; inset:-30%;
+    background: radial-gradient(circle at 40% 30%, rgba(255,255,255,.16), transparent 60%);
+    opacity:.55;
+  }
+
+  .card.flip{ transform: rotateY(180deg); }
+
+  .card.good .cardBack{
+    border-color: rgba(0,231,168,.55);
+    box-shadow: 0 0 18px rgba(0,231,168,.25), 0 0 45px rgba(0,231,168,.22);
+  }
+  .card.bad .cardBack{
+    border-color: rgba(255,61,110,.60);
+    box-shadow: 0 0 18px rgba(255,61,110,.25), 0 0 45px rgba(255,61,110,.18);
+  }
+
+  .badge{
+    padding:6px 10px;
+    border-radius:999px;
+    font-size:12px;
+    border:1px solid rgba(255,255,255,.12);
+    background:rgba(255,255,255,.06);
+    backdrop-filter: blur(8px);
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+  }
+  .badge .miniDot{width:8px;height:8px;border-radius:50%}
+
+  /* ripple click */
+  .ripple{
+    position:absolute;
+    border-radius:999px;
+    transform: translate(-50%,-50%);
+    pointer-events:none;
+    animation: ripple .75s ease-out forwards;
+    background: radial-gradient(circle, rgba(124,92,255,.35), transparent 55%);
+    mix-blend-mode: screen;
+  }
+  @keyframes ripple{
+    from{ width:0; height:0; opacity:.9; }
+    to{ width:360px; height:360px; opacity:0; }
+  }
+
+  /* screen shake */
+  .shakeScreen{
+    animation: screenShake .45s ease;
+  }
+  @keyframes screenShake{
+    0%{transform:translate(0,0)}
+    20%{transform:translate(-6px,4px)}
+    40%{transform:translate(7px,-3px)}
+    60%{transform:translate(-4px,-5px)}
+    80%{transform:translate(6px,3px)}
+    100%{transform:translate(0,0)}
+  }
+
+  /* floating particles layer */
+  canvas#fx{
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+  }
+
+  .panel{
+    background:rgba(255,255,255,.04);
+    border:1px solid rgba(255,255,255,.10);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow:hidden;
+  }
+  .panel header{
+    padding:14px 14px 10px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    border-bottom:1px solid rgba(255,255,255,.08);
+    background: linear-gradient(135deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+  }
+  .panel header h2{
+    margin:0;
+    font-size:14px;
+    letter-spacing:.2px;
+  }
+  .panel header span{
+    color:var(--muted);
+    font-size:12px;
+  }
+  .panel .content{
+    padding:14px;
+    display:grid;
+    gap:12px;
+  }
+
+  .row{
+    display:grid;
+    grid-template-columns: 1fr auto;
+    align-items:center;
+    gap:10px;
+    padding:10px 10px;
+    border-radius:16px;
+    border:1px solid rgba(255,255,255,.08);
+    background: rgba(255,255,255,.03);
+  }
+  .row label{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    font-size:13px;
+  }
+  .row label small{color:var(--muted); line-height:1.4; font-size:11px;}
+  .control{
+    display:flex;
+    gap:8px;
+    align-items:center;
+    justify-content:flex-end;
+    flex-wrap:wrap;
+  }
+  select, input[type="range"]{
+    accent-color: var(--accent);
+  }
+  select{
+    background: rgba(0,0,0,.25);
+    color: var(--txt);
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:12px;
+    padding:8px 10px;
+    outline:none;
+  }
+
+  .toggle{
+    width:52px; height:30px;
+    border-radius:999px;
+    background: rgba(255,255,255,.10);
+    border:1px solid rgba(255,255,255,.12);
+    position:relative;
+    cursor:pointer;
+    transition: background .2s ease, box-shadow .2s ease;
+  }
+  .toggle:before{
+    content:"";
+    position:absolute;
+    top:50%; transform: translateY(-50%);
+    right:4px;
+    width:22px; height:22px;
+    border-radius:50%;
+    background: rgba(255,255,255,.85);
+    transition: right .2s ease, background .2s ease;
+  }
+  .toggle.on{
+    background: rgba(124,92,255,.30);
+    box-shadow: var(--glow);
+  }
+  .toggle.on:before{
+    right: calc(100% - 26px);
+    background: rgba(255,255,255,.95);
+  }
+
+  .toast{
+    position:fixed;
+    bottom:18px;
+    left:18px;
+    background: rgba(10,12,22,.72);
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:18px;
+    box-shadow: var(--shadow);
+    padding:12px 14px;
+    backdrop-filter: blur(10px);
+    display:flex;
+    align-items:center;
+    gap:10px;
+    transform: translateY(20px);
+    opacity:0;
+    pointer-events:none;
+    transition: .25s ease;
+    max-width:min(420px, calc(100vw - 36px));
+  }
+  .toast.show{transform: translateY(0); opacity:1;}
+  .toast .ticon{
+    width:34px; height:34px; border-radius:14px;
+    display:grid; place-items:center;
+    border:1px solid rgba(255,255,255,.12);
+    background: rgba(255,255,255,.06);
+  }
+  .toast .ttext{display:flex; flex-direction:column; gap:2px;}
+  .toast .ttext b{font-size:13px}
+  .toast .ttext span{font-size:12px; color:var(--muted); line-height:1.4;}
+
+  .hintLine{
+    padding:0 16px 14px;
+    color:var(--muted);
+    font-size:12px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+
+  /* theme variants */
+  body.theme-neon{ --accent:#7C5CFF; }
+  body.theme-matrix{ --accent:#00E7A8; --good:#00FF88; --bad:#FF3D6E; }
+  body.theme-fire{ --accent:#FFB020; --good:#00E7A8; --bad:#FF3D6E; }
+  body.theme-ice{ --accent:#49C6FF; --good:#00E7A8; --bad:#FF3D6E; }
+</style>
+</head>
+<body class="theme-neon">
+
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <h1>🎯 Atomic Pick — نسخه پیشرفته</h1>
+      <p>روی کارت‌ها کلیک کن. یکی از کارت‌ها «برنده» است. با تنظیمات سمت راست، بازی رو حرفه‌ای‌تر کن.</p>
+    </div>
+    <div class="hud">
+      <div class="pill"><span class="dot"></span> امتیاز: <b id="score">0</b></div>
+      <div class="pill"><span class="dot" style="background:var(--good)"></span> استریک: <b id="streak">0</b></div>
+      <div class="pill"><span class="dot" style="background:var(--bad)"></span> اشتباه: <b id="miss">0</b></div>
+      <div class="pill"><span class="dot" style="background:var(--warn)"></span> تایمر: <b id="time">—</b></div>
+      <div class="pill"><span class="dot" style="background:#fff"></span> رکورد: <b id="best">0</b></div>
+    </div>
+  </div>
+
+  <section class="board" id="board">
+    <canvas id="fx"></canvas>
+
+    <div class="boardHeader">
+      <div class="status">
+        <div class="title">
+          <span class="badge"><span class="miniDot" style="background:var(--accent)"></span> حالت بازی: <b id="modeLabel">Round</b></span>
+          <span class="badge"><span class="miniDot" style="background:rgba(255,255,255,.8)"></span> کارت‌ها: <b id="countLabel">3</b></span>
+          <span class="badge"><span class="miniDot" style="background:var(--warn)"></span> سختی: <b id="difficultyLabel">Normal</b></span>
+        </div>
+        <small id="subtitle">کلیک کن؛ اگر درست بود انفجار سبز، اگر غلط بود جواب درست هایلایت می‌شه.</small>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" id="btnStart">شروع / راند جدید</button>
+        <button class="btn" id="btnReveal">نمایش جواب</button>
+        <button class="btn danger" id="btnReset">ریست کامل</button>
+      </div>
+    </div>
+
+    <div class="hintLine">
+      <span>✨ نکته: تم، پارتیکل، صدا و تعداد کارت‌ها رو از پنل تغییر بده.</span>
+      <span id="roundInfo">Round #1</span>
+    </div>
+
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <aside class="panel">
+    <header>
+      <h2>⚙️ تنظیمات و آپشن‌ها</h2>
+      <span>دکمه‌ها و دیتیل زیاد 😏</span>
+    </header>
+    <div class="content">
+      <div class="row">
+        <label>تعداد کارت‌ها
+          <small>۳ تا ۱۲ تا</small>
+        </label>
+        <div class="control">
+          <input id="cardCount" type="range" min="3" max="12" value="3"/>
+          <span id="cardCountVal" class="badge">3</span>
+        </div>
+      </div>
+
+      <div class="row">
+        <label>سختی
+          <small>سختی روی امتیاز/زمان و شدت افکت‌ها اثر می‌گذاره</small>
+        </label>
+        <div class="control">
+          <select id="difficulty">
+            <option value="easy">Easy</option>
+            <option value="normal" selected>Normal</option>
+            <option value="hard">Hard</option>
+            <option value="insane">Insane</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <label>حالت بازی
+          <small>Round: هر کلیک یک راند | Survival: زمان محدود، استریک مهمه</small>
+        </label>
+        <div class="control">
+          <select id="mode">
+            <option value="round" selected>Round</option>
+            <option value="survival">Survival</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <label>تایمر (فقط Survival)
+          <small>۵ تا ۶۰ ثانیه</small>
+        </label>
+        <div class="control">
+          <input id="timerSec" type="range" min="5" max="60" value="20"/>
+          <span id="timerVal" class="badge">20s</span>
+        </div>
+      </div>
+
+      <div class="row">
+        <label>تم (Theme)
+          <small>رنگ و حال‌وهوای UI</small>
+        </label>
+        <div class="control">
+          <select id="theme">
+            <option value="neon" selected>Neon</option>
+            <option value="matrix">Matrix</option>
+            <option value="fire">Fire</option>
+            <option value="ice">Ice</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <label>پارتیکل / انفجار
+          <small>موقع برد/باخت افکت انفجار و ذرات</small>
+        </label>
+        <div class="control">
+          <div id="togParticles" class="toggle on" role="switch" aria-checked="true"></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <label>صدا (WebAudio)
+          <small>بدون فایل خارجی</small>
+        </label>
+        <div class="control">
+          <div id="togSound" class="toggle on" role="switch" aria-checked="true"></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <label>لرزش صفحه
+          <small>برای باخت، حس “impact”</small>
+        </label>
+        <div class="control">
+          <div id="togShake" class="toggle on" role="switch" aria-checked="true"></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <label>راهنمای کارت‌ها
+          <small>توضیح کوتاه روی کارت</small>
+        </label>
+        <div class="control">
+          <div id="togHints" class="toggle on" role="switch" aria-checked="true"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<div class="toast" id="toast">
+  <div class="ticon" id="toastIcon">✨</div>
+  <div class="ttext">
+    <b id="toastTitle">پیام</b>
+    <span id="toastMsg">...</span>
+  </div>
+</div>
+
+<script>
+/* =========================
+   State + Helpers
+========================= */
+const $ = (q)=>document.querySelector(q);
+const board = $("#board");
+const grid = $("#grid");
+const fx = $("#fx");
+const ctx = fx.getContext("2d");
+
+const ui = {
+  score: $("#score"),
+  streak: $("#streak"),
+  miss: $("#miss"),
+  time: $("#time"),
+  best: $("#best"),
+  roundInfo: $("#roundInfo"),
+  subtitle: $("#subtitle"),
+  modeLabel: $("#modeLabel"),
+  countLabel: $("#countLabel"),
+  difficultyLabel: $("#difficultyLabel")
+};
+
+const settings = {
+  count: 3,
+  difficulty: "normal",
+  mode: "round",
+  timer: 20,
+  theme: "neon",
+  particles: true,
+  sound: true,
+  shake: true,
+  hints: true,
+};
+
+const diffConfig = {
+  easy:   { base: 10, bonus:  6, miss: -3, reveal: -2, particle: 1.0, timeScale: 1.15 },
+  normal: { base: 15, bonus: 10, miss: -6, reveal: -4, particle: 1.15, timeScale: 1.0 },
+  hard:   { base: 22, bonus: 16, miss:-10, reveal: -7, particle: 1.25, timeScale: 0.9 },
+  insane: { base: 30, bonus: 24, miss:-16, reveal:-12, particle: 1.4, timeScale: 0.8 },
+};
+
+let state = {
+  answerIndex: 0,
+  locked: false,
+  round: 1,
+  score: 0,
+  streak: 0,
+  miss: 0,
+  best: Number(localStorage.getItem("atomic_best") || 0),
+  timeLeft: 0,
+  timerId: null,
+};
+
+ui.best.textContent = state.best;
+
+function toast(icon, title, msg){
+  $("#toastIcon").textContent = icon;
+  $("#toastTitle").textContent = title;
+  $("#toastMsg").textContent = msg;
+  const t = $("#toast");
+  t.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=>t.classList.remove("show"), 1600);
+}
+
+function setTheme(name){
+  document.body.className = `theme-${name}`;
+  settings.theme = name;
+}
+
+function toggle(el, key){
+  settings[key] = !settings[key];
+  el.classList.toggle("on", settings[key]);
+  el.setAttribute("aria-checked", settings[key] ? "true":"false");
+}
+
+/* =========================
+   Canvas Particles
+========================= */
+let particles = [];
+function resizeFX(){
+  const r = board.getBoundingClientRect();
+  fx.width = Math.floor(r.width * devicePixelRatio);
+  fx.height = Math.floor(r.height * devicePixelRatio);
+  fx.style.width = r.width + "px";
+  fx.style.height = r.height + "px";
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+}
+window.addEventListener("resize", resizeFX);
+
+function spawnBurst(x,y,color,amount=70,spread=2.6,life=900){
+  if(!settings.particles) return;
+  const mult = diffConfig[settings.difficulty].particle;
+  amount = Math.floor(amount * mult);
+
+  for(let i=0;i<amount;i++){
+    const a = Math.random()*Math.PI*2;
+    const sp = (Math.random()*spread + 0.8) * (mult*1.05);
+    particles.push({
+      x, y,
+      vx: Math.cos(a)*sp*60,
+      vy: Math.sin(a)*sp*60,
+      g: 120 + Math.random()*180,
+      r: 1.4 + Math.random()*2.8,
+      o: 1,
+      c: color,
+      life: life + Math.random()*280,
+      born: performance.now()
+    });
+  }
+}
+
+function animateFX(t){
+  ctx.clearRect(0,0,fx.width,fx.height);
+  const now = performance.now();
+  particles = particles.filter(p=>{
+    const age = now - p.born;
+    if(age > p.life) return false;
+    const k = 1 - age/p.life;
+
+    p.vx *= 0.985;
+    p.vy = (p.vy + p.g*0.16);
+    p.x += p.vx*0.016;
+    p.y += p.vy*0.016;
+
+    p.o = Math.max(0, k);
+    ctx.globalAlpha = p.o;
+
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r*(0.7+0.9*k), 0, Math.PI*2);
+    ctx.fillStyle = p.c;
+    ctx.fill();
+
+    // glow dot
+    ctx.globalAlpha = p.o*0.35;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r*3.2*(0.7+0.9*k), 0, Math.PI*2);
+    ctx.fillStyle = p.c;
+    ctx.fill();
+
+    return true;
+  });
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(animateFX);
+}
+requestAnimationFrame(animateFX);
+
+/* =========================
+   WebAudio (no files)
+========================= */
+let audioCtx = null;
+function beep(type="click"){
+  if(!settings.sound) return;
+  if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  const t = audioCtx.currentTime;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+
+  o.type = (type==="win") ? "triangle" : (type==="lose" ? "sawtooth" : "sine");
+  const base = type==="win" ? 620 : (type==="lose" ? 150 : 320);
+  const end  = type==="win" ? 980 : (type==="lose" ? 80  : 240);
+
+  o.frequency.setValueAtTime(base, t);
+  o.frequency.exponentialRampToValueAtTime(end, t + 0.12);
+
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(type==="lose" ? 0.06 : 0.08, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + (type==="win" ? 0.22 : 0.18));
+
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(t); o.stop(t + 0.25);
+}
+
+/* =========================
+   Game Logic
+========================= */
+function updateLabels(){
+  ui.modeLabel.textContent = settings.mode === "round" ? "Round" : "Survival";
+  ui.countLabel.textContent = settings.count;
+  ui.difficultyLabel.textContent = settings.difficulty[0].toUpperCase()+settings.difficulty.slice(1);
+  $("#countLabel").textContent = settings.count;
+  $("#difficultyLabel").textContent = ui.difficultyLabel.textContent;
+  ui.roundInfo.textContent = settings.mode==="round" ? `Round #${state.round}` : `Survival`;
+  ui.time.textContent = settings.mode==="survival" ? `${state.timeLeft}s` : "—";
+}
+
+function makeRipple(el, e){
+  const r = document.createElement("div");
+  r.className = "ripple";
+  const rect = el.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  r.style.left = x+"px";
+  r.style.top  = y+"px";
+  el.appendChild(r);
+  setTimeout(()=>r.remove(), 800);
+}
+
+function buildGrid(){
+  grid.innerHTML = "";
+  const icons = ["⚡️","🧠","🎮","💥","🧩","🚀","👾","🛰️","🧨","🪄","🧿","🔮"];
+  for(let i=0;i<settings.count;i++){
+    const card = document.createElement("div");
+    card.className = "card";
+    card.tabIndex = 0;
+    card.dataset.index = i;
+
+    card.innerHTML = `
+      <div class="cardInner cardFront">
+        <div class="face">
+          <div class="icon">${icons[i%icons.length]}</div>
+          <div class="label">کارت ${i+1}</div>
+          <div class="hint" style="display:${settings.hints ? "block":"none"}">روی من کلیک کن 👇</div>
+        </div>
+      </div>
+      <div class="cardInner cardBack">
+        <div class="face">
+          <div class="icon" style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12);box-shadow:none">🎴</div>
+          <div class="label">نتیجه مشخص شد</div>
+          <div class="hint" id="backHint-${i}" style="color:rgba(234,240,255,.75)"></div>
+        </div>
+      </div>
+    `;
+
+    card.addEventListener("click", (e)=>onPick(i, card, e));
+    card.addEventListener("keydown", (e)=>{
+      if(e.key==="Enter" || e.key===" "){ e.preventDefault(); onPick(i, card, e); }
+    });
+
+    grid.appendChild(card);
+  }
+}
+
+function pickNewAnswer(){
+  state.answerIndex = Math.floor(Math.random() * settings.count);
+}
+
+function lock(ms=450){
+  state.locked = true;
+  setTimeout(()=>state.locked = false, ms);
+}
+
+function scoreWin(){
+  const cfg = diffConfig[settings.difficulty];
+  state.streak++;
+  const gain = cfg.base + Math.floor(state.streak * cfg.bonus * 0.25);
+  state.score += gain;
+  ui.score.textContent = state.score;
+  ui.streak.textContent = state.streak;
+  if(state.score > state.best){
+    state.best = state.score;
+    localStorage.setItem("atomic_best", String(state.best));
+    ui.best.textContent = state.best;
+  }
+  toast("✅", "بردی!", `+${gain} امتیاز (استریک: ${state.streak})`);
+}
+
+function scoreLose(){
+  const cfg = diffConfig[settings.difficulty];
+  state.miss++;
+  state.streak = 0;
+  state.score = Math.max(0, state.score + cfg.miss);
+  ui.score.textContent = state.score;
+  ui.streak.textContent = state.streak;
+  ui.miss.textContent = state.miss;
+  toast("❌", "باختی!", `${cfg.miss} امتیاز`);
+}
+
+function revealAnswer(pickedIdx){
+  [...grid.children].forEach((c, i)=>{
+    c.classList.add("flip");
+    const backHint = c.querySelector(`#backHint-${i}`);
+    if(backHint){
+      backHint.textContent = (i === state.answerIndex) ? "🎯 این کارت برنده بود" : "—";
+    }
+  });
+
+  const good = grid.children[state.answerIndex];
+  if(good) good.classList.add("good");
+
+  if(typeof pickedIdx === "number" && pickedIdx !== state.answerIndex){
+    const bad = grid.children[pickedIdx];
+    if(bad) bad.classList.add("bad");
+  }
+}
+
+function clearCards(){
+  [...grid.children].forEach(c=>{
+    c.className = "card";
+  });
+}
+
+function onPick(idx, card, e){
+  if(state.locked) return;
+  if(settings.sound) beep("click");
+  if(e && e.clientX) makeRipple(card, e);
+
+  const rect = board.getBoundingClientRect();
+  const px = (e.clientX ? e.clientX - rect.left : rect.width/2);
+  const py = (e.clientY ? e.clientY - rect.top : rect.height/2);
+
+  lock(520);
+  clearCards();
+
+  const isWin = idx === state.answerIndex;
+
+  revealAnswer(idx);
+
+  if(isWin){
+    card.classList.add("good");
+    scoreWin();
+    beep("win");
+    spawnBurst(px, py, "rgba(0,231,168,.95)", 85, 2.9, 900);
+  }else{
+    card.classList.add("bad");
+    scoreLose();
+    beep("lose");
+    if(settings.shake){
+      board.classList.remove("shakeScreen");
+      void board.offsetWidth;
+      board.classList.add("shakeScreen");
+    }
+    spawnBurst(px, py, "rgba(255,61,110,.95)", 95, 2.9, 900);
+
+    // highlight correct card burst
+    const goodRect = grid.children[state.answerIndex].getBoundingClientRect();
+    spawnBurst(goodRect.left - rect.left + goodRect.width/2, goodRect.top - rect.top + goodRect.height/2,
+               "rgba(0,231,168,.95)", 55, 2.4, 750);
+  }
+
+  if(settings.mode === "round"){
+    setTimeout(()=>{
+      state.round++;
+      ui.roundInfo.textContent = `Round #${state.round}`;
+      pickNewAnswer();
+      clearCards();
+    }, 780);
+  }
+}
+
+function startRound(){
+  state.locked = false;
+  clearCards();
+  pickNewAnswer();
+  toast("🚀","شروع شد","یک کارت را انتخاب کن!");
+}
+
+function revealButton(){
+  const cfg = diffConfig[settings.difficulty];
+  state.score = Math.max(0, state.score + cfg.reveal);
+  ui.score.textContent = state.score;
+  toast("👀","جواب نمایش داده شد", `${cfg.reveal} امتیاز`);
+  revealAnswer();
+  if(settings.sound) beep("click");
+}
+
+function hardReset(){
+  state.round = 1;
+  state.score = 0;
+  state.streak = 0;
+  state.miss = 0;
+  ui.score.textContent = 0;
+  ui.streak.textContent = 0;
+  ui.miss.textContent = 0;
+  stopSurvival();
+  settings.mode = "round";
+  $("#mode").value = "round";
+  toast("🧹","ریست کامل","همه‌چیز از نو!");
+  startGame();
+}
+
+/* =========================
+   Survival Mode Timer
+========================= */
+function stopSurvival(){
+  clearInterval(state.timerId);
+  state.timerId = null;
+  state.timeLeft = 0;
+  ui.time.textContent = "—";
+}
+
+function startSurvival(){
+  stopSurvival();
+  const scale = diffConfig[settings.difficulty].timeScale;
+  state.timeLeft = Math.max(5, Math.floor(settings.timer * scale));
+  ui.time.textContent = `${state.timeLeft}s`;
+  toast("⏱️","Survival شروع شد", `زمان: ${state.timeLeft} ثانیه`);
+
+  state.timerId = setInterval(()=>{
+    state.timeLeft--;
+    ui.time.textContent = `${state.timeLeft}s`;
+    if(state.timeLeft <= 0){
+      clearInterval(state.timerId);
+      state.timerId = null;
+      state.locked = true;
+      revealAnswer();
+      toast("🧨","پایان زمان!", `امتیاز نهایی: ${state.score}`);
+      if(settings.sound) beep("lose");
+    }
+  }, 1000);
+}
+
+/* =========================
+   Wiring settings UI
+========================= */
+function startGame(){
+  // update UI chips
+  ui.miss.textContent = state.miss;
+  ui.score.textContent = state.score;
+  ui.streak.textContent = state.streak;
+  updateLabels();
+
+  buildGrid();
+  resizeFX();
+  pickNewAnswer();
+
+  if(settings.mode==="survival"){
+    startSurvival();
+    ui.subtitle.textContent = "Survival: تا قبل از پایان زمان بیشترین امتیاز رو بگیر!";
+  }else{
+    stopSurvival();
+    ui.subtitle.textContent = "Round: هر انتخاب یک راند، بعدش جواب جدید ساخته می‌شود.";
+  }
+}
+
+$("#btnStart").addEventListener("click", ()=>{
+  if(settings.mode==="survival" && state.timerId===null){
+    startGame();
+  }else{
+    startRound();
+  }
+});
+$("#btnReveal").addEventListener("click", revealButton);
+$("#btnReset").addEventListener("click", hardReset);
+
+$("#cardCount").addEventListener("input", (e)=>{
+  settings.count = Number(e.target.value);
+  $("#cardCountVal").textContent = settings.count;
+  ui.countLabel.textContent = settings.count;
+});
+$("#cardCount").addEventListener("change", startGame);
+
+$("#difficulty").addEventListener("change", (e)=>{
+  settings.difficulty = e.target.value;
+  updateLabels();
+  startGame();
+});
+
+$("#mode").addEventListener("change", (e)=>{
+  settings.mode = e.target.value;
+  state.locked = false;
+  updateLabels();
+  startGame();
+});
+
+$("#timerSec").addEventListener("input", (e)=>{
+  settings.timer = Number(e.target.value);
+  $("#timerVal").textContent = settings.timer+"s";
+});
+$("#timerSec").addEventListener("change", ()=>{
+  if(settings.mode==="survival") startGame();
+});
+
+$("#theme").addEventListener("change", (e)=>{
+  setTheme(e.target.value);
+});
+
+$("#togParticles").addEventListener("click", ()=>toggle($("#togParticles"), "particles"));
+$("#togSound").addEventListener("click", ()=>toggle($("#togSound"), "sound"));
+$("#togShake").addEventListener("click", ()=>toggle($("#togShake"), "shake"));
+$("#togHints").addEventListener("click", ()=>{
+  toggle($("#togHints"), "hints");
+  // live update hint visibility
+  [...grid.querySelectorAll(".cardFront .hint")].forEach(h=>{
+    h.style.display = settings.hints ? "block":"none";
+  });
+});
+
+setTheme(settings.theme);
+$("#cardCountVal").textContent = settings.count;
+$("#timerVal").textContent = settings.timer+"s";
+
+/* init */
+startGame();
+toast("🎮","آماده‌ای؟","کارت‌ها رو تست کن و تنظیمات رو تغییر بده!");
+</script>
+</body>
+</html>
